@@ -14,7 +14,7 @@ public class GameRenderer extends JPanel {
     public GameRenderer() {
         currentGame = new Game();
         this.turn = true;
-
+        paint();
         add(content);
     }
 

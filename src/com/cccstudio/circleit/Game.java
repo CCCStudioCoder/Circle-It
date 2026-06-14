@@ -5,10 +5,15 @@ import java.util.List;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
 
+import static java.lang.System.out;
+
 public class Game {
+
+    public static final boolean AI_ENABLED = false;
 
     public ArrayList<Case> board = new ArrayList<>();
     public final ArrayList<Move> moveHistory = new ArrayList<>();
+    public boolean turn = true;
 
     public Game() {
         for (int i = 0; i < 64; i++) {
@@ -22,6 +27,7 @@ public class Game {
     }
 
     public Case getPieceAt(Coords coords) {
+        out.println(coords);
         return board.get(coords.y * 8 + coords.x);
     }
 
@@ -40,10 +46,12 @@ public class Game {
             Coords.loopDirections(dir -> {
                 int captured = 0;
 
-                for(int j = 1; j < 8; j++) {
-                    for(int k = 1; k < j; k++) dir = dir.combine(dir);
-                    if(dir == null) break;
-                    Case target = getPieceAt(dir);
+                Coords targetCoords = new Coords(finalI);
+                for(int j = 0; j < 7; j++) {
+                    targetCoords = targetCoords.combine(dir);
+                    if(targetCoords == null) break;
+
+                    Case target = getPieceAt(targetCoords);
 
                     if(target.isEmpty()) break;
                     if(target.isEnemy(player)) captured++;
@@ -57,16 +65,29 @@ public class Game {
         return moves;
     }
 
+    private void applyAIMove() {
+        applyMove(AI.computeBestMove(this, 5).move());
+    }
+
+    public void applyMove(Move move) {
+        applyMove(move, turn);
+    }
+
     public void applyMove(Move move, boolean player) {
         Coords coords = move.coords;
         setPieceAt(coords, player);
+
         for(int i = 0; i < move.captured; i++) {
             coords = coords.combine(coords);
             assert coords != null;
 
             setPieceAt(coords, player);
         }
+
         moveHistory.add(move);
+        turn = !turn;
+
+        if(AI_ENABLED && !turn) applyAIMove();
     }
 
     public Game testMove(Move move, boolean player) {

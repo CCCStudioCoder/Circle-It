@@ -7,15 +7,15 @@ public final class AI {
 
     private AI() {}
 
-    public static Evaluation computeBestMove(Game game, boolean turn, int depth) {
+    public static Evaluation computeBestMove(Game game, int depth) {
         double bestScore = Integer.MIN_VALUE;
         Game.Move bestMove = null;
 
-        for(Game.Move move : game.getAvailableMoves(turn)) {
-            Game gameIf = game.testMove(move, turn);
+        for(Game.Move move : game.getAvailableMoves(game.turn)) {
+            Game gameIf = game.testMove(move, game.turn);
             Evaluation eval = depth != 0 ?
-                    computeBestMove(gameIf, !turn, depth - 1) :
-                    new Evaluation(move, evalPosition(gameIf.board, !turn));
+                    computeBestMove(gameIf, depth - 1) :
+                    new Evaluation(move, evalPosition(gameIf.board, !gameIf.turn));
 
             if(eval.quality > bestScore) {
                 bestScore = eval.quality;
@@ -29,12 +29,12 @@ public final class AI {
         double eval = 0;
 
         int objectiveEval = 0;
-        int occupiedCases = 0;
+        int occupiedCases = 64;
 
         for(int i = 0; i < board.size(); i++) {
             double basicMod = switch (board.get(i)) {
                 case EMPTY -> {
-                    occupiedCases++;
+                    occupiedCases--;
                     yield 0;
                 }
                 case BLUE -> 1;
