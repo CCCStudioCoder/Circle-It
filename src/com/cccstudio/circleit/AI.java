@@ -3,6 +3,8 @@ package com.cccstudio.circleit;
 import java.util.ArrayList;
 import java.util.List;
 
+import static java.lang.System.out;
+
 public final class AI {
 
     private AI() {}
@@ -18,6 +20,7 @@ public final class AI {
                     new Evaluation(move, evalPosition(gameIf.board, !gameIf.turn));
 
             if(eval.quality > bestScore) {
+                out.println("New best move chosen."); //FIXME seems that no one is greater that NEGATIVE_INFINITY
                 bestScore = eval.quality;
                 bestMove = move;
             }
@@ -25,7 +28,7 @@ public final class AI {
         return new Evaluation(bestMove, bestScore);
     }
 
-    private static double evalPosition(ArrayList<Game.Case> board, boolean turn) {
+    public static double evalPosition(ArrayList<Game.Case> board, boolean turn) {
         double eval = 0;
 
         int objectiveEval = 0;

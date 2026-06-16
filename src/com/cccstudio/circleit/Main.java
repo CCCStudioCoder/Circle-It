@@ -9,10 +9,10 @@ public class Main {
      private static JFrame window;
      private static Location currentLocation = Location.MENU;
 
-     static void main(String[] args) {
+     static void main(String[] ignored) {
          window = new JFrame("Circle It");
          window.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-         window.setSize(600,400);
+         window.setSize(1200,1000);
 
          window.getContentPane().add(currentLocation.getContent());
 

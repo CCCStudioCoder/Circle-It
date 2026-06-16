@@ -1,10 +1,10 @@
 package com.cccstudio.circleit;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Consumer;
-import java.util.stream.Stream;
-
 import static java.lang.System.out;
 
 public class Game {
@@ -26,8 +26,17 @@ public class Game {
         }
     }
 
+    public String status() {
+        if(board.stream().anyMatch(Case::isEmpty)) {
+            return String.format("%s's turn", turn ? "blue" : "red");
+        } else {
+            int score = (int) AI.evalPosition(board, true);
+            if(score == 0) return ("Tie!");
+            return (score > 0 ? "Blue" : "Red") + " wins!";
+        }
+    }
+
     public Case getPieceAt(Coords coords) {
-        out.println(coords);
         return board.get(coords.y * 8 + coords.x);
     }
 
@@ -36,30 +45,45 @@ public class Game {
     }
 
     public ArrayList<Move> getAvailableMoves(boolean player) {
+        return getAvailableMoves(player, -1);
+    }
+
+    public ArrayList<Move> getAvailableMoves(boolean player, int debugCase) {
         ArrayList<Move> moves = new ArrayList<>();
 
         for(int i = 0; i < 64; i++) {
             Case content = board.get(i);
             if(!content.isEmpty()) continue;
-            int finalI = i;
+            boolean debug = debugCase == i;
+            Coords initialCoords = new Coords(i);
 
+            HashMap<Coords, Integer> legalDirs = new HashMap<>();
             Coords.loopDirections(dir -> {
                 int captured = 0;
 
-                Coords targetCoords = new Coords(finalI);
+                Coords targetCoords = initialCoords;
                 for(int j = 0; j < 7; j++) {
                     targetCoords = targetCoords.combine(dir);
-                    if(targetCoords == null) break;
+                    if(targetCoords == null) {
+                        if(debug) out.printf("Direction %s for the case at %s has been rejected because it reaches the edge.%n", dir, initialCoords);
+                        break;
+                    }
 
                     Case target = getPieceAt(targetCoords);
 
-                    if(target.isEmpty()) break;
+                    if(target.isEmpty()) {
+                        if(debug) out.printf("Direction %s for the case at %s has been rejected because it reaches an empty case.%n", dir, initialCoords);
+                        break;
+                    }
                     if(target.isEnemy(player)) captured++;
                     else if(captured != 0) {
-                        moves.add(new Move(new Coords(finalI), dir, captured));
+                        legalDirs.put(dir, captured);
+                        if(debug) out.printf("Direction %s for the case at %s has been accepted.%n", dir, initialCoords);
                     }
                 }
             });
+
+            if(!legalDirs.isEmpty()) moves.add(new Move(initialCoords, legalDirs));
         }
 
         return moves;
@@ -74,14 +98,18 @@ public class Game {
     }
 
     public void applyMove(Move move, boolean player) {
-        Coords coords = move.coords;
-        setPieceAt(coords, player);
+        setPieceAt(move.coords, player);
 
-        for(int i = 0; i < move.captured; i++) {
-            coords = coords.combine(coords);
-            assert coords != null;
+        for(HashMap.Entry<Coords, Integer> dir : move.dirs.entrySet()) {
+            Coords coords = move.coords;
+            for(int i = 0; i < dir.getValue(); i++) {
+                out.printf("Previous coords: %s (dir: %s)%n", coords, dir.getKey());
+                coords = coords.combine(dir.getKey());
+                out.println("Toggled piece at: " + coords);
+                assert coords != null;
 
-            setPieceAt(coords, player);
+                setPieceAt(coords, player);
+            }
         }
 
         moveHistory.add(move);
@@ -113,11 +141,15 @@ public class Game {
 
     public record Coords(int x, int y) {
 
-        private static final List<Coords> DIRECTIONS = Stream.of(
-                -9, -8, -7,
-                -1, 1,
-                7, 8, 9
-        ).map(Coords::new).toList();
+        /**
+         * These aren't really valid as a position.
+         * They will always be combined with valid coords to travel into the board.
+         */
+        private static final List<Coords> DIRECTIONS = List.of(
+                new Coords(-1, -1), new Coords(-1, 0), new Coords(-1, 1),
+                new Coords(0, -1), /* No (0, 0) dir */ new Coords(0, 1),
+                new Coords(1, -1), new Coords(1, 0), new Coords(1, 1)
+        );
 
         public Coords(int pos) {
             this(pos % 8, pos / 8);
@@ -125,7 +157,8 @@ public class Game {
 
         public Coords combine(Coords other) {
             int newX = this.x + other.x, newY =  this.y + other.y;
-            if(newX < 0 || newX >= 8 || newY < 0 || newY >= 8) return null;
+            if(newX < 0 || newX >= 8 || newY < 0 || newY >= 8)
+                return null;
             return new Coords(newX, newY);
         }
 
@@ -139,9 +172,18 @@ public class Game {
             return index == this.x + 8 * this.y;
         }
 
+        @Override
+        public String toString() {
+            return String.format("(%d; %d)", this.x + 1, this.y + 1);
+        }
+
     }
 
-    public record Move(Coords coords, Coords direction, int captured) {
-    }
+    /**
+     * @param dirs
+     * {@linkplain HashMap.Entry#getKey()} will return the direction.
+     * <br/> {@linkplain HashMap.Entry#getValue()} will return how many pieces are captured.
+     */
+    public record Move(Coords coords, Map<Coords, Integer> dirs) {}
 
 }

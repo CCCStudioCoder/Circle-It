@@ -4,28 +4,39 @@ import javax.swing.*;
 import java.awt.*;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseListener;
+import java.util.List;
 
 public class CaseRenderer extends JComponent implements MouseListener {
 
     private final int index;
     private final Types type;
     private final GameRenderer parent;
+    private final boolean isCenter;
 
     public CaseRenderer(int index, Types type, GameRenderer parent) {
         this.index = index;
         this.type = type;
         this.parent = parent;
+        this.isCenter = List.of(27, 28, 35, 36).contains(index);
+
+        addMouseListener(this);
+        setPreferredSize(new Dimension(100, 100));
     }
 
     @Override
     protected void paintComponent(Graphics g) {
         super.paintComponent(g);
 
+        if(isCenter) {
+            g.setColor(Color.GREEN);
+            g.fillRect(0, 0, 100, 100);
+        }
+
         g.setColor(type.getColor());
-        g.fillOval(5, 5, 20, 20);
+        g.fillOval(20, 20, 60, 60);
 
         g.setColor(Color.BLACK);
-        g.fillRect(0, 0, 30, 30);
+        g.drawRect(0, 0, 100, 100);
     }
 
     @Override
@@ -39,7 +50,11 @@ public class CaseRenderer extends JComponent implements MouseListener {
 
     @Override
     public void mousePressed(MouseEvent e) {
-        if(this.type == Types.AVAILABLE) this.parent.caseClicked(this.index);
+        if(SwingUtilities.isLeftMouseButton(e)) {
+            if(this.type == Types.AVAILABLE) this.parent.caseClicked(this.index);
+        } else if (SwingUtilities.isRightMouseButton(e)) {
+            this.parent.caseDebugged(this.index);
+        }
     }
 
     public enum Types {
