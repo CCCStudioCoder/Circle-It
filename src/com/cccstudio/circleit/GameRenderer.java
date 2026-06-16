@@ -20,6 +20,7 @@ public class GameRenderer extends JPanel {
     }
 
     public void caseDebugged(int index) {
+        out.println("Debugging case: " + index);
         currentGame.getAvailableMoves(turn, index);
     }
 

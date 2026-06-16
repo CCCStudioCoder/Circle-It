@@ -75,11 +75,18 @@ public class Game {
                         if(debug) out.printf("Direction %s for the case at %s has been rejected because it reaches an empty case.%n", dir, initialCoords);
                         break;
                     }
-                    if(target.isEnemy(player)) captured++;
+
+                    if(target.isEnemy(player)) {
+                        captured++;
+                        if(debug) out.printf("Capture count increased because %s is an enemy. %n", targetCoords);
+                    }
+
                     else if(captured != 0) {
                         legalDirs.put(dir, captured);
                         if(debug) out.printf("Direction %s for the case at %s has been accepted.%n", dir, initialCoords);
                     }
+
+                    else break;
                 }
             });
 
